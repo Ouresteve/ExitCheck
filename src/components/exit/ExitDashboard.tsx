@@ -1,0 +1,275 @@
+"use client";
+
+import { useState } from "react";
+import ExitForm from "@/components/exit/ExitForm";
+import ExitResult from "@/components/exit/ExitResult";
+import type { ExitAnalysisRequest } from "@/types";
+
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg
+        fill="none"
+        viewBox="0 0 20 20"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M10 2.2 3.7 4.7v4.1c0 3.6 2.6 6.7 6.3 8 3.7-1.3 6.3-4.4 6.3-8V4.7L10 2.2Z"
+          stroke="currentColor"
+          strokeLinejoin="round"
+          strokeWidth="1.35"
+        />
+        <path
+          d="m7.6 9.8 1.6 1.6 3.3-3.5"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.35"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function SignalIcon({ kind }: { kind: "pool" | "activity" | "price" }) {
+  if (kind === "pool") {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        viewBox="0 0 20 20"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M3 6.2h14M3 10h14m-14 3.8h14M6 4v12m8-12v12"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="1.25"
+        />
+      </svg>
+    );
+  }
+
+  if (kind === "activity") {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        viewBox="0 0 20 20"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M2.5 10h3l2-5 4 10 2-5h4"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.25"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      viewBox="0 0 20 20"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M3 14.5 7.2 10l3 2.4L16.8 5M12.5 5h4.3v4.3"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.25"
+      />
+    </svg>
+  );
+}
+
+export default function ExitDashboard() {
+  const [request, setRequest] = useState<ExitAnalysisRequest | null>(null);
+
+  return (
+    <div className="app-shell">
+      <header className="site-header">
+        <a className="brand" href="#top" aria-label="ExitCheck home">
+          <BrandMark />
+          <span className="brand-wordmark">
+            Exit<span>Check</span>
+          </span>
+        </a>
+
+        <nav className="header-links" aria-label="Main navigation">
+          <a href="#analysis">Analysis</a>
+          <a href="#methodology">How it works</a>
+          <span className="header-state">
+            <span className="state-dot" />
+            Live data pending
+          </span>
+        </nav>
+      </header>
+
+      <main className="page-main" id="top">
+        <section className="hero" aria-labelledby="page-title">
+          <div>
+            <p className="eyebrow">Solana exit intelligence</p>
+            <h1 id="page-title">
+              Know your exit
+              <br />
+              <span>before you enter.</span>
+            </h1>
+          </div>
+          <p className="hero-copy">
+            A clearer view of token liquidity and potential sell conditions,
+            built to help you understand the trade before you make it.
+          </p>
+        </section>
+
+        <section className="workspace" id="analysis" aria-labelledby="analysis-title">
+          <div className="workspace-heading">
+            <div>
+              <p className="eyebrow">Token analysis</p>
+              <h2 id="analysis-title">Check a potential exit</h2>
+            </div>
+            <span className="network-label">
+              <span className="network-mark" />
+              Solana
+            </span>
+          </div>
+
+          <div className="workspace-grid">
+            <section className="input-panel" aria-labelledby="input-title">
+              <div className="panel-heading">
+                <span className="panel-icon" aria-hidden="true">
+                  <SignalIcon kind="pool" />
+                </span>
+                <div>
+                  <p className="eyebrow">01 / Inputs</p>
+                  <h3 id="input-title">Set your scenario</h3>
+                </div>
+              </div>
+              <p className="panel-description">
+                Add a token mint and the amount you may want to sell. No wallet
+                connection is needed.
+              </p>
+
+              <ExitForm onAnalyze={setRequest} />
+
+              <p className="privacy-note">
+                <svg
+                  aria-hidden="true"
+                  fill="none"
+                  viewBox="0 0 20 20"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M5.2 8.5V6.8a4.8 4.8 0 0 1 9.6 0v1.7m-10.3 0h11.7v8H4.5v-8Zm5.5 3v2"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.25"
+                  />
+                </svg>
+                Read-only analysis. No wallet connection or transaction signing.
+              </p>
+            </section>
+
+            <ExitResult request={request} />
+          </div>
+        </section>
+
+        <section className="signals-section" aria-labelledby="signals-title">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">What we evaluate</p>
+              <h2 id="signals-title">Evidence before conclusions</h2>
+            </div>
+            <p>Metrics appear only when source data is available.</p>
+          </div>
+
+          <div className="signal-grid">
+            <article className="signal-item">
+              <span className="signal-icon">
+                <SignalIcon kind="pool" />
+              </span>
+              <div>
+                <h3>Pool depth</h3>
+                <p>Liquidity and its distribution across available pools.</p>
+              </div>
+            </article>
+            <article className="signal-item">
+              <span className="signal-icon">
+                <SignalIcon kind="activity" />
+              </span>
+              <div>
+                <h3>Trading activity</h3>
+                <p>Volume and swap activity, with missing data kept explicit.</p>
+              </div>
+            </article>
+            <article className="signal-item">
+              <span className="signal-icon">
+                <SignalIcon kind="price" />
+              </span>
+              <div>
+                <h3>Exit conditions</h3>
+                <p>A route quote for your amount, not a liquidity-ratio guess.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section className="methodology" id="methodology">
+          <span className="methodology-mark" aria-hidden="true">
+            <svg
+              fill="none"
+              viewBox="0 0 20 20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle cx="10" cy="10" r="7.2" stroke="currentColor" />
+              <path
+                d="M10 9.2v4m0-6.2h.01"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="1.4"
+              />
+            </svg>
+          </span>
+          <div>
+            <h2>Transparent by design</h2>
+            <p>
+              Pool reserves describe available liquidity, not a guaranteed sale
+ price. ExitCheck will separate live route quotes from market context, show
+              when information is missing, and explain the evidence behind each
+              warning.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer">
+        <span>Know your exit before you enter.</span>
+        <div className="footer-sources">
+          <span>Planned data sources</span>
+          <a
+            className="source-link"
+            href="https://www.coingecko.com/en/api"
+            target="_blank"
+            rel="noreferrer"
+          >
+            CoinGecko
+          </a>
+          <span className="source-separator">/</span>
+          <a
+            className="source-link"
+            href="https://www.geckoterminal.com/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GeckoTerminal
+          </a>
+        </div>
+      </footer>
+    </div>
+  );
+}
