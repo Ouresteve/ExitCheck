@@ -50,6 +50,55 @@ export function formatBaseUnits(
   return fraction ? `${whole}.${fraction}` : whole.toString();
 }
 
+export type ExitSplitSuggestion = {
+  orderCount: number;
+  amountPerOrder: string | null;
+  remainder: string | null;
+};
+
+const SPLIT_COUNTS = [2, 3, 4] as const;
+
+export function getExitSplitSuggestions(
+  amountToSell: string,
+  decimals: number | null,
+): ExitSplitSuggestion[] | null {
+  if (decimals === null) {
+    return null;
+  }
+
+  let totalBaseUnits: bigint;
+  try {
+    totalBaseUnits = BigInt(toBaseUnits(amountToSell, decimals));
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return null;
+    }
+    throw error;
+  }
+
+  return SPLIT_COUNTS.map((orderCount) => {
+    const divisor = BigInt(orderCount);
+    const amountBaseUnits = totalBaseUnits / divisor;
+
+    if (amountBaseUnits === BigInt(0)) {
+      return {
+        orderCount,
+        amountPerOrder: null,
+        remainder: null,
+      };
+    }
+
+    return {
+      orderCount,
+      amountPerOrder: formatBaseUnits(amountBaseUnits.toString(), decimals),
+      remainder: formatBaseUnits(
+        (totalBaseUnits % divisor).toString(),
+        decimals,
+      ),
+    };
+  });
+}
+
 export function calculateReserveSharePct(
   amountToSell: string,
   tokenPriceUsd: number | null,

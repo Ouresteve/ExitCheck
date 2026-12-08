@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   calculateReserveSharePct,
   formatBaseUnits,
+  getExitSplitSuggestions,
   readJupiterPriceImpact,
   toBaseUnits,
 } from "./analysis.ts";
@@ -122,6 +123,23 @@ test("uses the most severe available signal and leaves missing data unrated", ()
   assert.equal(assessExitRisk(null, null).level, "unknown");
   assert.equal(assessExitRisk(Number.NaN, -1).level, "unknown");
   assert.match(assessExitRisk(null, null).summary, /cannot be rated/);
+});
+
+test("calculates precise 2, 3, and 4 order split sizes with remainders", () => {
+  assert.deepEqual(getExitSplitSuggestions("12.34", 2), [
+    { orderCount: 2, amountPerOrder: "6.17", remainder: "0" },
+    { orderCount: 3, amountPerOrder: "4.11", remainder: "0.01" },
+    { orderCount: 4, amountPerOrder: "3.08", remainder: "0.02" },
+  ]);
+});
+
+test("does not suggest zero-sized orders or assume unavailable token precision", () => {
+  assert.deepEqual(getExitSplitSuggestions("0.01", 2), [
+    { orderCount: 2, amountPerOrder: null, remainder: null },
+    { orderCount: 3, amountPerOrder: null, remainder: null },
+    { orderCount: 4, amountPerOrder: null, remainder: null },
+  ]);
+  assert.equal(getExitSplitSuggestions("1", null), null);
 });
 
 test("validates analysis payload shape and values", () => {

@@ -1,4 +1,8 @@
-import { formatBaseUnits } from "@/lib/analysis";
+import {
+  formatBaseUnits,
+  getExitSplitSuggestions,
+  type ExitSplitSuggestion,
+} from "@/lib/analysis";
 import { EXIT_QUOTE_ASSET } from "@/lib/constants";
 import { assessExitRisk } from "@/lib/risk";
 import type { ExitAnalysisRequest } from "@/types";
@@ -9,6 +13,7 @@ type ExitResultProps = {
   report: ExitAnalysisReport | null;
   isLoading: boolean;
   error: string | null;
+  onUseSplitSize: (amountToSell: string) => void;
 };
 
 function formatUsd(value: number | null, maximumFractionDigits = 2): string {
@@ -79,6 +84,7 @@ export default function ExitResult({
   report,
   isLoading,
   error,
+  onUseSplitSize,
 }: ExitResultProps) {
   const token = report?.token;
   const quote = report?.quote;
@@ -101,6 +107,27 @@ export default function ExitResult({
   const riskLabel = risk
     ? `${risk.level[0].toUpperCase()}${risk.level.slice(1)}`
     : null;
+  const impactPct = quote?.priceImpactPct ?? null;
+  const hasMeaningfulImpact =
+    impactPct !== null &&
+    Number.isFinite(impactPct) &&
+    Math.abs(impactPct) >= 3;
+  const hasElevatedRisk = risk?.level === "high" || risk?.level === "extreme";
+  const showSplitCalculator = Boolean(
+    request && report && (hasMeaningfulImpact || hasElevatedRisk),
+  );
+  const splitSuggestions =
+    showSplitCalculator && request
+      ? getExitSplitSuggestions(request.amountToSell, token?.decimals ?? null)
+      : null;
+  const usableSplits =
+    splitSuggestions?.filter(
+      (
+        suggestion,
+      ): suggestion is ExitSplitSuggestion & { amountPerOrder: string } =>
+        suggestion.amountPerOrder !== null,
+    ) ?? [];
+  const tokenSymbol = token?.symbol ?? "tokens";
 
   return (
     <section
@@ -255,6 +282,66 @@ export default function ExitResult({
           </p>
         </div>
       </div>
+
+      {showSplitCalculator && (
+        <section className="split-calculator" aria-labelledby="split-title">
+          <div className="split-calculator-heading">
+            <div>
+              <p className="eyebrow">Safer exit options</p>
+              <h4 id="split-title">Consider splitting this amount</h4>
+            </div>
+            <span className="split-calculator-tag">Not a quote</span>
+          </div>
+          <p className="split-calculator-copy">
+            Splitting may reduce price impact. These suggested sizes are based
+            on your current amount; analyze each size again to see a new quote.
+            No split-specific impact is simulated or guaranteed.
+          </p>
+
+          {splitSuggestions === null ? (
+            <p className="split-unavailable">
+              Token precision or amount details are unavailable, so split sizes
+              cannot be calculated safely.
+            </p>
+          ) : usableSplits.length === 0 ? (
+            <p className="split-unavailable">
+              This amount is too small to divide into smaller positive amounts
+              at the token&apos;s supported precision.
+            </p>
+          ) : (
+            <div className="split-options">
+              {usableSplits.map((suggestion) => (
+                <article
+                  className="split-option"
+                  key={suggestion.orderCount}
+                >
+                  <span className="split-option-count">
+                    {suggestion.orderCount} equal orders
+                  </span>
+                  <strong className="split-option-amount">
+                    {suggestion.amountPerOrder} {tokenSymbol}
+                  </strong>
+                  <span className="split-option-impact">
+                    May lower per-order impact · not quoted
+                  </span>
+                  {suggestion.remainder !== "0" && (
+                    <span className="split-option-remainder">
+                      Remainder: {suggestion.remainder} {tokenSymbol}
+                    </span>
+                  )}
+                  <button
+                    className="split-use-button"
+                    onClick={() => onUseSplitSize(suggestion.amountPerOrder)}
+                    type="button"
+                  >
+                    Use this size
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {report && report.pools.length > 0 && (
         <div className="pools-list">

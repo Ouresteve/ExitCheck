@@ -88,6 +88,13 @@ High (8–<25%), or Extreme (≥25%). Reserve share is liquidity context, not a
 swap quote. If neither metric is available, the report shows Unknown rather
 than treating missing data as low risk.
 
+When a Jupiter impact quote is at least 3%, or the risk level is High or
+Extreme, the report offers 2-, 3-, and 4-order split sizes when token precision
+allows. Sizes are rounded down to supported token units, and any remainder is
+shown. The per-order impact label is qualitative: ExitCheck does not request
+separate split quotes, promise lower impact, or place orders. **Use this size**
+only prefills the form; run a new analysis to request a quote for that amount.
+
 Each successful live analysis can consume a CoinGecko API credit. Before
 sharing a public deployment, configure request-rate protection and monitor
 provider usage in the deployment and CoinGecko dashboards.

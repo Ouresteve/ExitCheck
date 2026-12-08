@@ -99,6 +99,22 @@ export default function ExitDashboard() {
   >(null);
   const [formPrefillVersion, setFormPrefillVersion] = useState(0);
 
+  function prefillExitForm(
+    prefill: ExitAnalysisRequest & { symbol?: string },
+  ) {
+    setFormPrefill(prefill);
+    setFormPrefillVersion((current) => current + 1);
+    setRequest(null);
+    setReport(null);
+    setError(null);
+    document
+      .getElementById("mint-address")
+      ?.focus({ preventScroll: true });
+    document
+      .getElementById("analysis")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   async function analyzeExit(nextRequest: ExitAnalysisRequest) {
     setRequest(nextRequest);
     setReport(null);
@@ -175,19 +191,7 @@ export default function ExitDashboard() {
         </section>
 
         <HoldingsList
-          onCheckExit={(prefill) => {
-            setFormPrefill(prefill);
-            setFormPrefillVersion((current) => current + 1);
-            setRequest(null);
-            setReport(null);
-            setError(null);
-            document
-              .getElementById("mint-address")
-              ?.focus({ preventScroll: true });
-            document
-              .getElementById("analysis")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}
+          onCheckExit={prefillExitForm}
         />
 
         <section className="workspace" id="analysis" aria-labelledby="analysis-title">
@@ -249,6 +253,17 @@ export default function ExitDashboard() {
               report={report}
               isLoading={isLoading}
               error={error}
+              onUseSplitSize={(amountToSell) => {
+                if (!request || !report) {
+                  return;
+                }
+
+                prefillExitForm({
+                  mintAddress: request.mintAddress,
+                  amountToSell,
+                  symbol: report.token.symbol ?? undefined,
+                });
+              }}
             />
           </div>
         </section>
