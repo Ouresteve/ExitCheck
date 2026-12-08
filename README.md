@@ -81,6 +81,13 @@ later trade. A missing quote, pool, price, or timestamp is shown as unavailable;
 ExitCheck does not silently substitute another asset or invent a result.
 Tokens not indexed by GeckoTerminal may not have CoinGecko on-chain data.
 
+The exit-risk badge is a heuristic based on the most severe available signal.
+It rates the absolute Jupiter quote impact as Low (<1%), Medium (1–<5%), High
+(5–<15%), or Extreme (≥15%). Reserve share is rated Low (<2%), Medium (2–<8%),
+High (8–<25%), or Extreme (≥25%). Reserve share is liquidity context, not a
+swap quote. If neither metric is available, the report shows Unknown rather
+than treating missing data as low risk.
+
 Each successful live analysis can consume a CoinGecko API credit. Before
 sharing a public deployment, configure request-rate protection and monitor
 provider usage in the deployment and CoinGecko dashboards.

@@ -11,6 +11,7 @@ import {
   readMetaplexTokenMetadata,
 } from "./holdings.ts";
 import { readJupiterTokenPrices } from "./jupiter-prices.ts";
+import { assessExitRisk } from "./risk.ts";
 import { validateAnalysisRequest } from "./validation.ts";
 
 test("converts decimal token amounts to exact base units", () => {
@@ -94,6 +95,33 @@ test("aggregates non-zero token accounts without rounding raw balances", () => {
     ]),
     [{ mintAddress: mint, amount: "9007199254741000", decimals: 6 }],
   );
+});
+
+test("classifies price impact at the specified risk thresholds", () => {
+  assert.equal(assessExitRisk(0.99, null).level, "low");
+  assert.equal(assessExitRisk(1, null).level, "medium");
+  assert.equal(assessExitRisk(4.99, null).level, "medium");
+  assert.equal(assessExitRisk(5, null).level, "high");
+  assert.equal(assessExitRisk(14.99, null).level, "high");
+  assert.equal(assessExitRisk(15, null).level, "extreme");
+});
+
+test("classifies reserve share at the specified risk thresholds", () => {
+  assert.equal(assessExitRisk(null, 1.99).level, "low");
+  assert.equal(assessExitRisk(null, 2).level, "medium");
+  assert.equal(assessExitRisk(null, 7.99).level, "medium");
+  assert.equal(assessExitRisk(null, 8).level, "high");
+  assert.equal(assessExitRisk(null, 24.99).level, "high");
+  assert.equal(assessExitRisk(null, 25).level, "extreme");
+});
+
+test("uses the most severe available signal and leaves missing data unrated", () => {
+  assert.equal(assessExitRisk(2, 9).level, "high");
+  assert.equal(assessExitRisk(null, 26).level, "extreme");
+  assert.equal(assessExitRisk(-15, null).level, "extreme");
+  assert.equal(assessExitRisk(null, null).level, "unknown");
+  assert.equal(assessExitRisk(Number.NaN, -1).level, "unknown");
+  assert.match(assessExitRisk(null, null).summary, /cannot be rated/);
 });
 
 test("validates analysis payload shape and values", () => {

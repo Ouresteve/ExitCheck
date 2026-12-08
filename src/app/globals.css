@@ -16,6 +16,7 @@
   --risk-low: #34d399;
   --risk-moderate: #fbbf24;
   --risk-high: #fb7185;
+  --risk-extreme: #f43f5e;
   --ui-font-sans: var(--font-inter), Inter, sans-serif;
   --ui-font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
 }
@@ -34,6 +35,7 @@
   --color-risk-low: var(--risk-low);
   --color-risk-moderate: var(--risk-moderate);
   --color-risk-high: var(--risk-high);
+  --color-risk-extreme: var(--risk-extreme);
   --font-sans: var(--ui-font-sans);
   --font-mono: var(--ui-font-mono);
 }
@@ -746,6 +748,62 @@ a {
   text-transform: uppercase;
 }
 
+.risk-assessment {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-elevated) 45%, var(--surface));
+}
+
+.risk-level-badge {
+  display: inline-flex;
+  min-width: 104px;
+  min-height: 48px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 13px;
+  border-radius: 9px;
+  color: var(--background);
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: 0.015em;
+  text-transform: capitalize;
+}
+
+.risk-assessment p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.risk-assessment--low .risk-level-badge {
+  background: var(--risk-low);
+}
+
+.risk-assessment--medium .risk-level-badge {
+  background: var(--risk-moderate);
+}
+
+.risk-assessment--high .risk-level-badge {
+  background: var(--risk-high);
+}
+
+.risk-assessment--extreme .risk-level-badge {
+  background: var(--risk-extreme);
+}
+
+.risk-assessment--unknown .risk-level-badge {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
 .report-intro {
   display: flex;
   min-height: 112px;
@@ -1201,6 +1259,19 @@ a {
 
   .hero-copy {
     font-size: 13px;
+  }
+
+  .risk-assessment {
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px;
+  }
+
+  .risk-level-badge {
+    min-width: 88px;
+    min-height: 42px;
+    padding-inline: 9px;
+    font-size: 12px;
   }
 
   .holdings-panel {

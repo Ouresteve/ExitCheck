@@ -1,5 +1,6 @@
 import { formatBaseUnits } from "@/lib/analysis";
 import { EXIT_QUOTE_ASSET } from "@/lib/constants";
+import { assessExitRisk } from "@/lib/risk";
 import type { ExitAnalysisRequest } from "@/types";
 import type { ExitAnalysisReport, TokenPoolData } from "@/types";
 
@@ -94,6 +95,12 @@ export default function ExitResult({
         .filter(Boolean)
         .join(" · ")
     : null;
+  const risk = report
+    ? assessExitRisk(quote?.priceImpactPct ?? null, report.reserveSharePct)
+    : null;
+  const riskLabel = risk
+    ? `${risk.level[0].toUpperCase()}${risk.level.slice(1)}`
+    : null;
 
   return (
     <section
@@ -117,6 +124,17 @@ export default function ExitResult({
                 : "Awaiting input"}
         </span>
       </div>
+
+      {risk && (
+        <div
+          className={`risk-assessment risk-assessment--${risk.level}`}
+          role="group"
+          aria-label={`Exit risk: ${riskLabel}`}
+        >
+          <span className="risk-level-badge">{riskLabel}</span>
+          <p>{risk.summary}</p>
+        </div>
+      )}
 
       <div className="report-intro">
         <span className="report-intro-icon" aria-hidden="true">
@@ -227,12 +245,12 @@ export default function ExitResult({
         <div>
           <strong>
             {report && report.reserveSharePct !== null
-              ? "Liquidity context — not a risk verdict"
+              ? "Reserve share — liquidity context"
               : "Interpret the figures with care"}
           </strong>
           <p>
             {report && report.reserveSharePct !== null
-              ? `Your entered amount represents about ${formatReserveShare(report.reserveSharePct)} of reported token-side reserves at the current token price. This is a rough liquidity comparison, not a prediction of sell impact.`
+              ? `Your entered amount represents about ${formatReserveShare(report.reserveSharePct)} of reported token-side reserves at the current token price. This is a rough comparison, not a swap quote or a prediction of sell impact.`
               : "Reserve share is unavailable without both a token price and reported token-side reserves. Liquidity ratios are not swap quotes."}
           </p>
         </div>
