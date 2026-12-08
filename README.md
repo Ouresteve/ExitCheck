@@ -85,6 +85,15 @@ Each successful live analysis can consume a CoinGecko API credit. Before
 sharing a public deployment, configure request-rate protection and monitor
 provider usage in the deployment and CoinGecko dashboards.
 
+## Wallet connection
+
+The header offers an optional Solana wallet connection for wallets that support
+the Wallet Standard, including Phantom, Solflare, and Backpack. Wallet
+connections use Solana mainnet-beta. The connected public address is displayed
+in shortened form; ExitCheck does not request signatures, submit transactions,
+read token holdings, or send wallet information to the analysis API. Keep using
+the token mint and amount fields for analysis.
+
 ## API route
 
 `POST /api/analyze`
@@ -112,6 +121,7 @@ API credentials. The CoinGecko key is sent only in the server-side
 - `src/lib/validation.ts` — shared request and form validation
 - `src/lib/analysis.test.mjs` — focused calculation and validation tests
 - `src/components/exit/` — token input, dashboard, and exit report
+- `src/components/wallet/` — mainnet wallet providers and connect button
 - `src/types/index.ts` — API and UI data contracts
 
 ## Scripts
@@ -136,6 +146,6 @@ Jupiter route quotes are attributed to [Jupiter](https://jup.ag/).
 
 ## Out of scope for this MVP
 
-- Wallet connection, holdings inspection, and transaction signing
+- Wallet holdings inspection and transaction signing
 - A guarantee that a token is safe or that a route will execute
 - Treating reserve ratios as exact swap quotes

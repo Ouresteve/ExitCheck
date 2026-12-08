@@ -142,6 +142,86 @@ a {
   color: var(--text-primary);
 }
 
+.header-links .wallet-adapter-button-trigger.wallet-adapter-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font-family: var(--ui-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.header-links
+  .wallet-adapter-button-trigger.wallet-adapter-button:not([disabled]):hover {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface-elevated));
+}
+
+.header-links
+  .wallet-adapter-button-trigger.wallet-adapter-button:not([disabled]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.header-links .wallet-adapter-button-trigger .wallet-adapter-button-start-icon,
+.header-links .wallet-adapter-button-trigger .wallet-adapter-button-end-icon {
+  display: none;
+}
+
+.wallet-adapter-dropdown-list {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  font-family: var(--ui-font-sans);
+}
+
+.wallet-adapter-dropdown-list-item {
+  color: var(--text-primary);
+  font-family: var(--ui-font-sans);
+  font-size: 12px;
+}
+
+.wallet-adapter-dropdown-list-item:not([disabled]):hover {
+  background: var(--surface);
+}
+
+.wallet-adapter-modal-wrapper {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--ui-font-sans);
+}
+
+.wallet-adapter-modal,
+.wallet-adapter-modal * {
+  font-family: var(--ui-font-sans);
+}
+
+.wallet-adapter-modal-title {
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button:hover {
+  background: var(--surface-elevated);
+}
+
 .header-state,
 .network-label,
 .report-state {
@@ -921,22 +1001,17 @@ a {
   }
 
   .header-links {
-    gap: 16px;
+    gap: 12px;
   }
 
   .header-state {
-    width: 31px;
-    height: 31px;
-    justify-content: center;
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-    font-size: 0;
+    display: none;
   }
 
-  .state-dot {
-    width: 8px;
-    height: 8px;
+  .header-links .wallet-adapter-button-trigger.wallet-adapter-button {
+    min-height: 34px;
+    padding-inline: 9px;
+    font-size: 10px;
   }
 
   .page-main {
@@ -1077,5 +1152,17 @@ a {
 @media (max-width: 360px) {
   .header-links a:nth-child(2) {
     display: none;
+  }
+
+  .header-links {
+    gap: 9px;
+  }
+
+  .header-links .wallet-adapter-button-trigger.wallet-adapter-button {
+    max-width: 124px;
+    overflow: hidden;
+    padding-inline: 7px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ExitForm from "@/components/exit/ExitForm";
 import ExitResult from "@/components/exit/ExitResult";
+import WalletButton from "@/components/wallet/WalletButton";
 import type { ExitAnalysisReport, ExitAnalysisRequest } from "@/types";
 
 function BrandMark() {
@@ -148,6 +149,7 @@ export default function ExitDashboard() {
             <span className="state-dot" />
             Live data on request
           </span>
+          <WalletButton />
         </nav>
       </header>
 
@@ -191,8 +193,8 @@ export default function ExitDashboard() {
                 </div>
               </div>
               <p className="panel-description">
-                Add a token mint and the amount you may want to sell. No wallet
-                connection is needed.
+                Add a token mint and the amount you may want to sell. Wallet
+                connection is optional.
               </p>
 
               <ExitForm onAnalyze={analyzeExit} isLoading={isLoading} />
@@ -212,7 +214,8 @@ export default function ExitDashboard() {
                     strokeWidth="1.25"
                   />
                 </svg>
-                Read-only analysis. No wallet connection or transaction signing.
+                Wallet connection only reads your public address. No signing or
+                transactions.
               </p>
             </section>
 
