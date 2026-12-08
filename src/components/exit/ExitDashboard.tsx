@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ExitForm from "@/components/exit/ExitForm";
 import ExitResult from "@/components/exit/ExitResult";
+import HoldingsList from "@/components/portfolio/HoldingsList";
 import WalletButton from "@/components/wallet/WalletButton";
 import type { ExitAnalysisReport, ExitAnalysisRequest } from "@/types";
 
@@ -93,6 +94,10 @@ export default function ExitDashboard() {
   const [report, setReport] = useState<ExitAnalysisReport | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formPrefill, setFormPrefill] = useState<
+    (ExitAnalysisRequest & { symbol?: string }) | null
+  >(null);
+  const [formPrefillVersion, setFormPrefillVersion] = useState(0);
 
   async function analyzeExit(nextRequest: ExitAnalysisRequest) {
     setRequest(nextRequest);
@@ -169,6 +174,22 @@ export default function ExitDashboard() {
           </p>
         </section>
 
+        <HoldingsList
+          onCheckExit={(prefill) => {
+            setFormPrefill(prefill);
+            setFormPrefillVersion((current) => current + 1);
+            setRequest(null);
+            setReport(null);
+            setError(null);
+            document
+              .getElementById("mint-address")
+              ?.focus({ preventScroll: true });
+            document
+              .getElementById("analysis")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+
         <section className="workspace" id="analysis" aria-labelledby="analysis-title">
           <div className="workspace-heading">
             <div>
@@ -197,7 +218,12 @@ export default function ExitDashboard() {
                 connection is optional.
               </p>
 
-              <ExitForm onAnalyze={analyzeExit} isLoading={isLoading} />
+              <ExitForm
+                key={formPrefillVersion}
+                onAnalyze={analyzeExit}
+                isLoading={isLoading}
+                prefill={formPrefill}
+              />
 
               <p className="privacy-note">
                 <svg
@@ -214,8 +240,7 @@ export default function ExitDashboard() {
                     strokeWidth="1.25"
                   />
                 </svg>
-                Wallet connection only reads your public address. No signing or
-                transactions.
+                Holdings use public Solana data. No signing or transactions.
               </p>
             </section>
 

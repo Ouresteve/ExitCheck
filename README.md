@@ -90,9 +90,19 @@ provider usage in the deployment and CoinGecko dashboards.
 The header offers an optional Solana wallet connection for wallets that support
 the Wallet Standard, including Phantom, Solflare, and Backpack. Wallet
 connections use Solana mainnet-beta. The connected public address is displayed
-in shortened form; ExitCheck does not request signatures, submit transactions,
-read token holdings, or send wallet information to the analysis API. Keep using
-the token mint and amount fields for analysis.
+in shortened form. When connected, ExitCheck reads non-zero SPL Token and
+Token-2022 balances directly from Solana RPC. Token names and symbols are read
+from available on-chain Metaplex metadata; tokens without that metadata use a
+short mint label. Reference USD estimates use Jupiter Price API v3 and remain
+unavailable when Jupiter does not return a reliable price. These are not swap
+quotes.
+
+Selecting **Check exit** fills in the full token balance and mint in the
+analysis form; it does not submit an analysis automatically. ExitCheck does not
+request signatures or submit transactions. The wallet address is queried
+directly against Solana mainnet RPC in the browser and is not sent to the
+ExitCheck backend. `JUPITER_API_KEY` is optional and, if configured, is used
+only by the server-side price and quote requests.
 
 ## API route
 
@@ -112,6 +122,11 @@ input returns a client error; upstream failures are reported without exposing
 API credentials. The CoinGecko key is sent only in the server-side
 `x-cg-pro-api-key` header.
 
+`POST /api/holdings/prices` accepts up to 50 Solana mint addresses per request
+and returns available Jupiter USD reference prices. Mints without a reliable
+price are omitted. The wallet address and token balances are never sent to
+this route.
+
 ## Project structure
 
 - `src/app/api/analyze/route.ts` — request validation and provider orchestration
@@ -121,7 +136,9 @@ API credentials. The CoinGecko key is sent only in the server-side
 - `src/lib/validation.ts` — shared request and form validation
 - `src/lib/analysis.test.mjs` — focused calculation and validation tests
 - `src/components/exit/` — token input, dashboard, and exit report
+- `src/components/portfolio/` — read-only wallet token holdings
 - `src/components/wallet/` — mainnet wallet providers and connect button
+- `src/app/api/holdings/prices/route.ts` — server-side batched Jupiter prices
 - `src/types/index.ts` — API and UI data contracts
 
 ## Scripts
@@ -133,9 +150,10 @@ npm test
 npm run build
 ```
 
-The focused unit tests cover token base-unit conversion, amount precision,
-optional price-impact values, and reserve-share calculations. Live API checks
-require valid keys in `.env.local`.
+The focused unit tests cover exact token balance aggregation, Metaplex metadata
+parsing, missing Jupiter prices, token base-unit conversion, amount precision,
+and reserve-share calculations. Live token prices are requested server-side;
+live analysis checks require valid keys in `.env.local`.
 
 ## Data attribution
 
@@ -146,6 +164,6 @@ Jupiter route quotes are attributed to [Jupiter](https://jup.ag/).
 
 ## Out of scope for this MVP
 
-- Wallet holdings inspection and transaction signing
+- Wallet transaction signing
 - A guarantee that a token is safe or that a route will execute
 - Treating reserve ratios as exact swap quotes

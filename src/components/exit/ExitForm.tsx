@@ -7,11 +7,18 @@ import { isPositiveTokenAmount, isSolanaMintAddress } from "@/lib/validation";
 type ExitFormProps = {
   onAnalyze: (request: ExitAnalysisRequest) => void;
   isLoading: boolean;
+  prefill?: (ExitAnalysisRequest & { symbol?: string }) | null;
 };
 
-export default function ExitForm({ onAnalyze, isLoading }: ExitFormProps) {
-  const [mintAddress, setMintAddress] = useState("");
-  const [amountToSell, setAmountToSell] = useState("");
+export default function ExitForm({
+  onAnalyze,
+  isLoading,
+  prefill,
+}: ExitFormProps) {
+  const [mintAddress, setMintAddress] = useState(prefill?.mintAddress ?? "");
+  const [amountToSell, setAmountToSell] = useState(
+    prefill?.amountToSell ?? "",
+  );
   const [mintError, setMintError] = useState<string | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
 
@@ -113,7 +120,11 @@ export default function ExitForm({ onAnalyze, isLoading }: ExitFormProps) {
             aria-describedby={amountError ? "amount-to-sell-error" : undefined}
             aria-invalid={Boolean(amountError)}
           />
-          <span className="input-suffix">TOKENS</span>
+          <span className="input-suffix">
+            {prefill?.mintAddress === mintAddress && prefill.symbol
+              ? prefill.symbol
+              : "TOKENS"}
+          </span>
         </div>
         {amountError && (
           <p className="field-error" id="amount-to-sell-error" role="alert">

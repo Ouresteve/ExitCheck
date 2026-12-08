@@ -6,6 +6,11 @@ import {
   readJupiterPriceImpact,
   toBaseUnits,
 } from "./analysis.ts";
+import {
+  aggregateParsedTokenAccounts,
+  readMetaplexTokenMetadata,
+} from "./holdings.ts";
+import { readJupiterTokenPrices } from "./jupiter-prices.ts";
 import { validateAnalysisRequest } from "./validation.ts";
 
 test("converts decimal token amounts to exact base units", () => {
@@ -33,6 +38,62 @@ test("keeps a real zero price impact distinct from missing data", () => {
   assert.equal(readJupiterPriceImpact(0, "0.12"), 0);
   assert.equal(readJupiterPriceImpact(null, "0.0012"), 0.12);
   assert.equal(readJupiterPriceImpact(undefined, undefined), null);
+});
+
+test("reads supported Jupiter prices and leaves omitted or invalid prices missing", () => {
+  const firstMint = "11111111111111111111111111111111";
+  const secondMint = "So11111111111111111111111111111111111111112";
+
+  assert.deepEqual(
+    readJupiterTokenPrices(
+      {
+        [firstMint]: { usdPrice: 1.25 },
+        [secondMint]: { usdPrice: 0 },
+        ignored: { usdPrice: 9 },
+      },
+      [firstMint, secondMint],
+    ),
+    { [firstMint]: 1.25 },
+  );
+  assert.deepEqual(readJupiterTokenPrices(null, [firstMint]), {});
+});
+
+test("reads Metaplex token names and rejects malformed metadata", () => {
+  const metadata = new Uint8Array([
+    4,
+    ...new Uint8Array(64),
+    4, 0, 0, 0, ...new TextEncoder().encode("TEST"),
+    2, 0, 0, 0, ...new TextEncoder().encode("T1"),
+  ]);
+  const malformed = new Uint8Array([4, ...new Uint8Array(64), 100, 0, 0, 0]);
+
+  assert.deepEqual(readMetaplexTokenMetadata(metadata), {
+    name: "TEST",
+    symbol: "T1",
+  });
+  assert.equal(readMetaplexTokenMetadata(malformed), null);
+});
+
+test("aggregates non-zero token accounts without rounding raw balances", () => {
+  const mint = "11111111111111111111111111111111";
+  const account = (amount) => ({
+    parsed: {
+      info: {
+        mint,
+        tokenAmount: { amount, decimals: 6 },
+      },
+    },
+  });
+
+  assert.deepEqual(
+    aggregateParsedTokenAccounts([
+      account("9007199254740993"),
+      account("7"),
+      account("0"),
+      { parsed: { info: { mint, tokenAmount: { amount: "-1", decimals: 6 } } } },
+    ]),
+    [{ mintAddress: mint, amount: "9007199254741000", decimals: 6 }],
+  );
 });
 
 test("validates analysis payload shape and values", () => {

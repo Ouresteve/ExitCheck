@@ -1,6 +1,10 @@
 import { EXIT_QUOTE_ASSET } from "@/lib/constants";
 import { getJupiterApiKey } from "@/lib/config";
 import { readJupiterPriceImpact } from "@/lib/analysis";
+import {
+  readJupiterTokenPrices,
+  type JupiterTokenPrices,
+} from "@/lib/jupiter-prices";
 import { UpstreamApiError, fetchJson } from "@/lib/utils";
 import type { JupiterQuoteData } from "@/types";
 
@@ -29,6 +33,28 @@ function getNumber(value: JsonRecord, key: string): number | null {
 
   const parsed = Number(field);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+export async function getJupiterTokenPrices(
+  mintAddresses: string[],
+): Promise<JupiterTokenPrices> {
+  if (mintAddresses.length === 0 || mintAddresses.length > 50) {
+    throw new RangeError("Request between 1 and 50 Solana token mints.");
+  }
+
+  const params = new URLSearchParams({ ids: mintAddresses.join(",") });
+  const headers: HeadersInit = {};
+  const apiKey = getJupiterApiKey();
+  if (apiKey) {
+    headers["x-api-key"] = apiKey;
+  }
+
+  const payload = await fetchJson(
+    `https://api.jup.ag/price/v3?${params}`,
+    "Jupiter",
+    headers,
+  );
+  return readJupiterTokenPrices(payload, mintAddresses);
 }
 
 export async function getJupiterSellQuote(
