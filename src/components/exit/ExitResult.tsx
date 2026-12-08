@@ -4,7 +4,12 @@ import {
   type ExitSplitSuggestion,
 } from "@/lib/analysis";
 import { EXIT_QUOTE_ASSET } from "@/lib/constants";
+import { createJupiterSwapUrl } from "@/lib/jupiter-link";
 import { assessExitRisk } from "@/lib/risk";
+import {
+  isPositiveTokenAmount,
+  isSolanaMintAddress,
+} from "@/lib/validation";
 import type { ExitAnalysisRequest } from "@/types";
 import type { ExitAnalysisReport, TokenPoolData } from "@/types";
 
@@ -13,6 +18,7 @@ type ExitResultProps = {
   report: ExitAnalysisReport | null;
   isLoading: boolean;
   error: string | null;
+  isSplitSuggestion: boolean;
   onUseSplitSize: (amountToSell: string) => void;
 };
 
@@ -84,6 +90,7 @@ export default function ExitResult({
   report,
   isLoading,
   error,
+  isSplitSuggestion,
   onUseSplitSize,
 }: ExitResultProps) {
   const token = report?.token;
@@ -128,6 +135,22 @@ export default function ExitResult({
         suggestion.amountPerOrder !== null,
     ) ?? [];
   const tokenSymbol = token?.symbol ?? "tokens";
+  const hasReliableQuote =
+    quote !== undefined &&
+    quote !== null &&
+    /^\d+$/.test(quote.outputAmount) &&
+    BigInt(quote.outputAmount) > BigInt(0);
+  const jupiterUrl =
+    request &&
+    hasReliableQuote &&
+    isSolanaMintAddress(request.mintAddress) &&
+    isPositiveTokenAmount(request.amountToSell)
+      ? createJupiterSwapUrl(
+          request.mintAddress,
+          EXIT_QUOTE_ASSET.mint,
+          request.amountToSell,
+        )
+      : null;
 
   return (
     <section
@@ -220,6 +243,25 @@ export default function ExitResult({
             : report?.quoteError ?? "Requires an available Jupiter route"}
         </span>
       </div>
+
+      {jupiterUrl && (
+        <div className="jupiter-action">
+          <a
+            className="primary-button jupiter-action-button"
+            href={jupiterUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {isSplitSuggestion
+              ? "Open this size on Jupiter"
+              : "Open on Jupiter"}
+          </a>
+          <p className="jupiter-action-note">
+            Opens Jupiter in a new tab. ExitCheck only analyzes; review
+            Jupiter&apos;s current terms before choosing whether to trade.
+          </p>
+        </div>
+      )}
 
       <div className="report-metrics" aria-label="Market data">
         <div className="report-metric">

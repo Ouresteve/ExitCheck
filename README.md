@@ -95,6 +95,12 @@ shown. The per-order impact label is qualitative: ExitCheck does not request
 separate split quotes, promise lower impact, or place orders. **Use this size**
 only prefills the form; run a new analysis to request a quote for that amount.
 
+When a positive Jupiter quote is available, **Open on Jupiter** links to the
+Jupiter swap page with the analyzed sell token, USDC, and amount prefilled. The
+link opens a new tab; ExitCheck does not connect a wallet, sign, or submit a
+transaction. Jupiter may return updated route terms, which users should review
+before choosing whether to trade.
+
 Each successful live analysis can consume a CoinGecko API credit. Before
 sharing a public deployment, configure request-rate protection and monitor
 provider usage in the deployment and CoinGecko dashboards.

@@ -98,12 +98,25 @@ export default function ExitDashboard() {
     (ExitAnalysisRequest & { symbol?: string }) | null
   >(null);
   const [formPrefillVersion, setFormPrefillVersion] = useState(0);
+  const [splitPrefill, setSplitPrefill] =
+    useState<ExitAnalysisRequest | null>(null);
+  const [isSplitAnalysis, setIsSplitAnalysis] = useState(false);
 
   function prefillExitForm(
     prefill: ExitAnalysisRequest & { symbol?: string },
+    isSplitSuggestion = false,
   ) {
     setFormPrefill(prefill);
     setFormPrefillVersion((current) => current + 1);
+    setSplitPrefill(
+      isSplitSuggestion
+        ? {
+            mintAddress: prefill.mintAddress,
+            amountToSell: prefill.amountToSell,
+          }
+        : null,
+    );
+    setIsSplitAnalysis(false);
     setRequest(null);
     setReport(null);
     setError(null);
@@ -116,6 +129,11 @@ export default function ExitDashboard() {
   }
 
   async function analyzeExit(nextRequest: ExitAnalysisRequest) {
+    setIsSplitAnalysis(
+      splitPrefill?.mintAddress === nextRequest.mintAddress &&
+        splitPrefill.amountToSell === nextRequest.amountToSell,
+    );
+    setSplitPrefill(null);
     setRequest(nextRequest);
     setReport(null);
     setError(null);
@@ -253,6 +271,7 @@ export default function ExitDashboard() {
               report={report}
               isLoading={isLoading}
               error={error}
+              isSplitSuggestion={isSplitAnalysis}
               onUseSplitSize={(amountToSell) => {
                 if (!request || !report) {
                   return;
@@ -262,7 +281,7 @@ export default function ExitDashboard() {
                   mintAddress: request.mintAddress,
                   amountToSell,
                   symbol: report.token.symbol ?? undefined,
-                });
+                }, true);
               }}
             />
           </div>

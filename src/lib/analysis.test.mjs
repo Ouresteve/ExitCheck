@@ -14,6 +14,7 @@ import {
 import { readJupiterTokenPrices } from "./jupiter-prices.ts";
 import { assessExitRisk } from "./risk.ts";
 import { validateAnalysisRequest } from "./validation.ts";
+import { createJupiterSwapUrl } from "./jupiter-link.ts";
 
 test("converts decimal token amounts to exact base units", () => {
   assert.equal(toBaseUnits("12.34", 6), "12340000");
@@ -140,6 +141,18 @@ test("does not suggest zero-sized orders or assume unavailable token precision",
     { orderCount: 4, amountPerOrder: null, remainder: null },
   ]);
   assert.equal(getExitSplitSuggestions("1", null), null);
+});
+
+test("builds a Jupiter swap link with the analyzed sell and buy mints and amount", () => {
+  const url = new URL(
+    createJupiterSwapUrl("input-mint", "output-mint", "1.23"),
+  );
+
+  assert.equal(url.origin, "https://jup.ag");
+  assert.equal(url.pathname, "/swap");
+  assert.equal(url.searchParams.get("sell"), "input-mint");
+  assert.equal(url.searchParams.get("buy"), "output-mint");
+  assert.equal(url.searchParams.get("inAmount"), "1.23");
 });
 
 test("validates analysis payload shape and values", () => {
