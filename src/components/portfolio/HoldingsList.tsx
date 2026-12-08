@@ -1,22 +1,11 @@
 "use client";
 
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { PublicKey, type Connection } from "@solana/web3.js";
+import { useWallet } from "@solana/wallet-adapter-react";
+import type { PublicKey } from "@solana/web3.js";
 import { useEffect, useState } from "react";
 import { formatBaseUnits } from "@/lib/analysis";
-import {
-  aggregateParsedTokenAccounts,
-  readMetaplexTokenMetadata,
-} from "@/lib/holdings";
+import type { TokenBalance, TokenMetadata } from "@/lib/holdings";
 
-const TOKEN_PROGRAM_IDS = [
-  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
-  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
-];
-const TOKEN_METADATA_PROGRAM_ID = new PublicKey(
-  "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
-);
-const MAX_RPC_ACCOUNTS = 100;
 const MAX_PRICE_MINTS = 50;
 
 type Holding = {
@@ -65,44 +54,64 @@ function getErrorMessage(payload: unknown): string | null {
   return typeof error === "string" ? error : null;
 }
 
-async function loadTokenMetadata(
-  connection: Connection,
-  mintAddresses: string[],
-): Promise<Map<string, { name: string | null; symbol: string | null }>> {
-  const metadata = new Map<
-    string,
-    { name: string | null; symbol: string | null }
-  >();
+function isTokenBalance(value: unknown): value is TokenBalance {
+  const balance = asRecord(value);
+  return (
+    typeof balance?.mintAddress === "string" &&
+    typeof balance.amount === "string" &&
+    /^\d+$/.test(balance.amount) &&
+    typeof balance.decimals === "number" &&
+    Number.isInteger(balance.decimals) &&
+    balance.decimals >= 0 &&
+    balance.decimals <= 255
+  );
+}
 
-  for (let index = 0; index < mintAddresses.length; index += MAX_RPC_ACCOUNTS) {
-    const mints = mintAddresses.slice(index, index + MAX_RPC_ACCOUNTS);
-    const metadataAddresses = mints.map((mintAddress) => {
-      const mint = new PublicKey(mintAddress);
-      const [address] = PublicKey.findProgramAddressSync(
-        [
-          new TextEncoder().encode("metadata"),
-          TOKEN_METADATA_PROGRAM_ID.toBytes(),
-          mint.toBytes(),
-        ],
-        TOKEN_METADATA_PROGRAM_ID,
-      );
-      return address;
-    });
-    const accounts = await connection.getMultipleAccountsInfo(metadataAddresses);
+function parseHoldingsResponse(payload: unknown): {
+  balances: TokenBalance[];
+  metadata: Map<string, TokenMetadata>;
+  metadataError: string | null;
+} {
+  const response = asRecord(payload);
+  if (
+    !Array.isArray(response?.balances) ||
+    !response.balances.every(isTokenBalance)
+  ) {
+    throw new Error("The wallet service returned invalid balance data.");
+  }
 
-    accounts.forEach((account, accountIndex) => {
-      if (!account || !account.owner.equals(TOKEN_METADATA_PROGRAM_ID)) {
-        return;
-      }
+  const rawMetadata = asRecord(response.metadata);
+  if (!rawMetadata) {
+    throw new Error("The wallet service returned invalid token metadata.");
+  }
 
-      const tokenMetadata = readMetaplexTokenMetadata(account.data);
-      if (tokenMetadata) {
-        metadata.set(mints[accountIndex], tokenMetadata);
-      }
+  const metadata = new Map<string, TokenMetadata>();
+  for (const [mintAddress, value] of Object.entries(rawMetadata)) {
+    const item = asRecord(value);
+    if (
+      !item ||
+      (item.name !== null && typeof item.name !== "string") ||
+      (item.symbol !== null && typeof item.symbol !== "string")
+    ) {
+      throw new Error("The wallet service returned invalid token metadata.");
+    }
+
+    metadata.set(mintAddress, {
+      name: item.name,
+      symbol: item.symbol,
     });
   }
 
-  return metadata;
+  const metadataError = response.metadataError;
+  if (metadataError !== null && typeof metadataError !== "string") {
+    throw new Error("The wallet service returned invalid metadata status.");
+  }
+
+  return {
+    balances: response.balances,
+    metadata,
+    metadataError,
+  };
 }
 
 export default function HoldingsList({ onCheckExit }: HoldingsListProps) {
@@ -124,7 +133,6 @@ function ConnectedHoldings({
   publicKey,
   onCheckExit,
 }: HoldingsListProps & { publicKey: PublicKey }) {
-  const { connection } = useConnection();
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingPrices, setIsLoadingPrices] = useState(false);
@@ -141,23 +149,30 @@ function ConnectedHoldings({
       let balancesLoaded = false;
 
       try {
-        const tokenAccounts = await Promise.all(
-          TOKEN_PROGRAM_IDS.map((programId) =>
-            connection.getParsedTokenAccountsByOwner(owner, {
-              programId: new PublicKey(programId),
-            }),
-          ),
-        );
-        const balances = aggregateParsedTokenAccounts(
-          tokenAccounts.flatMap((response) =>
-            response.value.map((tokenAccount) => tokenAccount.account.data),
-          ),
-        );
+        const response = await fetch("/api/holdings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ owner: owner.toBase58() }),
+          cache: "no-store",
+        });
+        const payload: unknown = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            getErrorMessage(payload) ??
+              "Could not load token balances from Solana. Try again.",
+          );
+        }
+
+        const result = parseHoldingsResponse(payload);
+        const balances = result.balances;
         const mintAddresses = balances.map((balance) => balance.mintAddress);
         const nextHoldings = balances.map((balance) => ({
           ...balance,
-          name: `Token ${balance.mintAddress.slice(0, 4)}…`,
-          symbol: "Unknown",
+          name:
+            result.metadata.get(balance.mintAddress)?.name ??
+            `Token ${balance.mintAddress.slice(0, 4)}…`,
+          symbol: result.metadata.get(balance.mintAddress)?.symbol ?? "Unknown",
           priceUsd: null,
         }));
 
@@ -168,38 +183,13 @@ function ConnectedHoldings({
         setHoldings(nextHoldings);
         balancesLoaded = true;
         setIsLoading(false);
+        setMetadataNotice(result.metadataError);
 
         if (mintAddresses.length === 0) {
           return;
         }
 
         setIsLoadingPrices(true);
-
-        try {
-          const metadata = await loadTokenMetadata(connection, mintAddresses);
-          if (cancelled) {
-            return;
-          }
-
-          setHoldings((current) =>
-            current.map((holding) => {
-              const tokenMetadata = metadata.get(holding.mintAddress);
-              return {
-                ...holding,
-                name:
-                  tokenMetadata?.name ??
-                  `Token ${holding.mintAddress.slice(0, 4)}…`,
-                symbol: tokenMetadata?.symbol ?? "Unknown",
-              };
-            }),
-          );
-        } catch {
-          if (!cancelled) {
-            setMetadataNotice(
-              "Token names could not be loaded from Solana right now. Balances are still available.",
-            );
-          }
-        }
 
         for (
           let index = 0;
@@ -285,7 +275,7 @@ function ConnectedHoldings({
     return () => {
       cancelled = true;
     };
-  }, [connection, publicKey, retryKey]);
+  }, [publicKey, retryKey]);
 
   return (
     <section

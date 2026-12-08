@@ -38,6 +38,7 @@ unavailable rather than being replaced with zero.
    ```dotenv
    COINGECKO_API_KEY=your_coingecko_analyst_api_key
    JUPITER_API_KEY=
+   SOLANA_RPC_URL=
    ```
 
    `COINGECKO_API_KEY` is required. Paste the API key as plain text after the
@@ -45,6 +46,10 @@ unavailable rather than being replaced with zero.
    is optional and may be left blank for keyless quote requests. Do not commit
    `.env.local` or share API keys in chat, screenshots, source code, or
    browser-visible variables.
+
+   `SOLANA_RPC_URL` is optional and defaults to Solana's shared mainnet RPC.
+   For more reliable wallet reads, set it to an HTTPS endpoint from your RPC
+   provider. It is server-only; do not prefix it with `NEXT_PUBLIC_`.
 
 3. Start the development server:
 
@@ -119,10 +124,12 @@ quotes.
 
 Selecting **Check exit** fills in the full token balance and mint in the
 analysis form; it does not submit an analysis automatically. ExitCheck does not
-request signatures or submit transactions. The wallet address is queried
-directly against Solana mainnet RPC in the browser and is not sent to the
-ExitCheck backend. `JUPITER_API_KEY` is optional and, if configured, is used
-only by the server-side price and quote requests.
+request signatures or submit transactions. The wallet's public address is sent
+to the read-only `POST /api/holdings` route to retrieve token balances and
+on-chain metadata. It is not sent to the market analysis route. `SOLANA_RPC_URL`
+is read only on the server and may contain provider credentials; the app never
+returns it to the browser. Shared public RPC endpoints may be rate-limited or
+block requests, so configure a provider endpoint for production-scale traffic.
 
 ## API route
 
