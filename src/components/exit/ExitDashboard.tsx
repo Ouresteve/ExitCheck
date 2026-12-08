@@ -3,7 +3,7 @@
 import { useState } from "react";
 import ExitForm from "@/components/exit/ExitForm";
 import ExitResult from "@/components/exit/ExitResult";
-import type { ExitAnalysisRequest } from "@/types";
+import type { ExitAnalysisReport, ExitAnalysisRequest } from "@/types";
 
 function BrandMark() {
   return (
@@ -89,6 +89,47 @@ function SignalIcon({ kind }: { kind: "pool" | "activity" | "price" }) {
 
 export default function ExitDashboard() {
   const [request, setRequest] = useState<ExitAnalysisRequest | null>(null);
+  const [report, setReport] = useState<ExitAnalysisReport | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function analyzeExit(nextRequest: ExitAnalysisRequest) {
+    setRequest(nextRequest);
+    setReport(null);
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(nextRequest),
+        cache: "no-store",
+      });
+      const payload: unknown = await response.json();
+
+      if (!response.ok) {
+        const message =
+          typeof payload === "object" &&
+          payload !== null &&
+          "error" in payload &&
+          typeof payload.error === "string"
+            ? payload.error
+            : "ExitCheck could not complete this analysis. Please try again.";
+        throw new Error(message);
+      }
+
+      setReport(payload as ExitAnalysisReport);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "ExitCheck could not complete this analysis. Please try again.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   return (
     <div className="app-shell">
@@ -105,7 +146,7 @@ export default function ExitDashboard() {
           <a href="#methodology">How it works</a>
           <span className="header-state">
             <span className="state-dot" />
-            Live data pending
+            Live data on request
           </span>
         </nav>
       </header>
@@ -154,7 +195,7 @@ export default function ExitDashboard() {
                 connection is needed.
               </p>
 
-              <ExitForm onAnalyze={setRequest} />
+              <ExitForm onAnalyze={analyzeExit} isLoading={isLoading} />
 
               <p className="privacy-note">
                 <svg
@@ -175,7 +216,12 @@ export default function ExitDashboard() {
               </p>
             </section>
 
-            <ExitResult request={request} />
+            <ExitResult
+              request={request}
+              report={report}
+              isLoading={isLoading}
+              error={error}
+            />
           </div>
         </section>
 
@@ -239,9 +285,9 @@ export default function ExitDashboard() {
             <h2>Transparent by design</h2>
             <p>
               Pool reserves describe available liquidity, not a guaranteed sale
- price. ExitCheck will separate live route quotes from market context, show
-              when information is missing, and explain the evidence behind each
-              warning.
+              price. ExitCheck separates live route quotes from market context,
+              shows when information is missing, and explains the evidence
+              behind each warning.
             </p>
           </div>
         </section>
@@ -250,7 +296,7 @@ export default function ExitDashboard() {
       <footer className="site-footer">
         <span>Know your exit before you enter.</span>
         <div className="footer-sources">
-          <span>Planned data sources</span>
+          <span>Market data by</span>
           <a
             className="source-link"
             href="https://www.coingecko.com/en/api"
@@ -267,6 +313,15 @@ export default function ExitDashboard() {
             rel="noreferrer"
           >
             GeckoTerminal
+          </a>
+          <span className="source-separator">·</span>
+          <a
+            className="source-link"
+            href="https://jup.ag/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Quotes by Jupiter
           </a>
         </div>
       </footer>

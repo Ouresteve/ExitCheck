@@ -2,14 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import type { ExitAnalysisRequest } from "@/types";
+import { isPositiveTokenAmount, isSolanaMintAddress } from "@/lib/validation";
 
 type ExitFormProps = {
   onAnalyze: (request: ExitAnalysisRequest) => void;
+  isLoading: boolean;
 };
 
-const SOLANA_ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-
-export default function ExitForm({ onAnalyze }: ExitFormProps) {
+export default function ExitForm({ onAnalyze, isLoading }: ExitFormProps) {
   const [mintAddress, setMintAddress] = useState("");
   const [amountToSell, setAmountToSell] = useState("");
   const [mintError, setMintError] = useState<string | null>(null);
@@ -21,9 +21,8 @@ export default function ExitForm({ onAnalyze }: ExitFormProps) {
     const normalizedAddress = mintAddress.trim();
     const normalizedAmount = amountToSell.trim();
 
-    const parsedAmount = Number(normalizedAmount);
-    const invalidAddress = !SOLANA_ADDRESS_PATTERN.test(normalizedAddress);
-    const invalidAmount = !Number.isFinite(parsedAmount) || parsedAmount <= 0;
+    const invalidAddress = !isSolanaMintAddress(normalizedAddress);
+    const invalidAmount = !isPositiveTokenAmount(normalizedAmount);
 
     setMintError(
       invalidAddress
@@ -123,8 +122,8 @@ export default function ExitForm({ onAnalyze }: ExitFormProps) {
         )}
       </div>
 
-      <button className="primary-button" type="submit">
-        Check exit conditions
+      <button className="primary-button" type="submit" disabled={isLoading}>
+        {isLoading ? "Checking live data…" : "Check exit conditions"}
         <svg
           aria-hidden="true"
           fill="none"
@@ -132,6 +131,7 @@ export default function ExitForm({ onAnalyze }: ExitFormProps) {
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
+            opacity={isLoading ? 0 : 1}
             d="M4.5 10h10m-4-4 4 4-4 4"
             stroke="currentColor"
             strokeLinecap="round"

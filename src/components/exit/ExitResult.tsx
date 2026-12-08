@@ -1,10 +1,100 @@
+import { formatBaseUnits } from "@/lib/analysis";
+import { EXIT_QUOTE_ASSET } from "@/lib/constants";
 import type { ExitAnalysisRequest } from "@/types";
+import type { ExitAnalysisReport, TokenPoolData } from "@/types";
 
 type ExitResultProps = {
   request: ExitAnalysisRequest | null;
+  report: ExitAnalysisReport | null;
+  isLoading: boolean;
+  error: string | null;
 };
 
-export default function ExitResult({ request }: ExitResultProps) {
+function formatUsd(value: number | null, maximumFractionDigits = 2): string {
+  if (value === null || !Number.isFinite(value)) {
+    return "Not available";
+  }
+
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits,
+  }).format(value);
+}
+
+function formatPercent(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) {
+    return "Not available";
+  }
+
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+}
+
+function formatReserveShare(value: number): string {
+  if (value > 0 && value < 0.01) {
+    return "<0.01%";
+  }
+
+  return `${value.toFixed(2)}%`;
+}
+
+function formatTrades(pool: TokenPoolData): string {
+  if (pool.buys24h === null || pool.sells24h === null) {
+    return "Not available";
+  }
+
+  return `${(pool.buys24h + pool.sells24h).toLocaleString("en-US")} swaps`;
+}
+
+function PoolRow({ pool }: { pool: TokenPoolData }) {
+  return (
+    <div className="pool-row">
+      <div className="pool-identity">
+        <strong>{pool.name ?? pool.address}</strong>
+        <span>{pool.dex ?? "DEX not identified"}</span>
+      </div>
+      <div className="pool-stat">
+        <span>Pool reserve</span>
+        <strong>{formatUsd(pool.reserveUsd)}</strong>
+      </div>
+      <div className="pool-stat">
+        <span>24h volume</span>
+        <strong>{formatUsd(pool.volume24hUsd)}</strong>
+      </div>
+      <div className="pool-stat">
+        <span>24h activity</span>
+        <strong>{formatTrades(pool)}</strong>
+      </div>
+      <div className="pool-stat">
+        <span>24h change</span>
+        <strong>{formatPercent(pool.priceChange24hPct)}</strong>
+      </div>
+    </div>
+  );
+}
+
+export default function ExitResult({
+  request,
+  report,
+  isLoading,
+  error,
+}: ExitResultProps) {
+  const token = report?.token;
+  const quote = report?.quote;
+  const formattedQuote =
+    quote
+      ? formatBaseUnits(
+          quote.outputAmount,
+          EXIT_QUOTE_ASSET.decimals,
+          EXIT_QUOTE_ASSET.decimals,
+        )
+      : null;
+  const tokenTitle = token
+    ? [token.name, token.symbol ? `$${token.symbol}` : null]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
+
   return (
     <section
       className="report-panel"
@@ -18,7 +108,13 @@ export default function ExitResult({ request }: ExitResultProps) {
         </div>
         <span className="report-state">
           <span className="state-dot" />
-          Awaiting data
+          {isLoading
+            ? "Fetching data"
+            : error
+              ? "Unavailable"
+              : report
+                ? "Analysis ready"
+                : "Awaiting input"}
         </span>
       </div>
 
@@ -45,38 +141,71 @@ export default function ExitResult({ request }: ExitResultProps) {
           </svg>
         </span>
         <div>
-          <h4>{request ? "Request captured" : "No report yet"}</h4>
+          <h4>
+            {isLoading
+              ? "Checking current market data"
+              : error
+                ? "Analysis could not be completed"
+                : tokenTitle ?? (request ? "Request received" : "No report yet")}
+          </h4>
           <p>
-            {request
-              ? "Live token and pool data are not connected yet. No liquidity estimate or risk verdict has been generated."
-              : "Enter a mint address and a hypothetical sale amount to prepare an exit check. Live market data will be required for a report."}
+            {isLoading
+              ? "Fetching token pools from CoinGecko and requesting a read-only Jupiter quote to USDC."
+              : error
+                ? error
+                : report
+                  ? `Market data checked ${new Date(report.checkedAt).toLocaleString()}. A route quote is an estimate at request time, not a guaranteed execution price.`
+                  : "Enter a mint address and a hypothetical sale amount to request live market data."}
           </p>
         </div>
       </div>
 
       <div className="report-main-metric">
         <div>
-          <p>Indicative proceeds</p>
-          <strong aria-label="Not available">—</strong>
+          <p>Estimated output · {EXIT_QUOTE_ASSET.symbol}</p>
+          <strong aria-label={formattedQuote ?? "Not available"}>
+            {formattedQuote ?? "—"}
+          </strong>
         </div>
-        <span>Requires a live swap route quote</span>
+        <span>
+          {quote
+            ? `${quote.router ?? "Jupiter route"} · quote only${
+                quote.feeBps === null ? "" : ` · ${quote.feeBps} bps total fee`
+              }`
+            : report?.quoteError ?? "Requires an available Jupiter route"}
+        </span>
       </div>
 
       <div className="report-metrics" aria-label="Market data">
         <div className="report-metric">
-          <span className="metric-label">Pool liquidity</span>
-          <span className="metric-value">—</span>
-          <span className="metric-note">Not fetched</span>
+          <span className="metric-label">Token reserves</span>
+          <span className="metric-value">
+            {report ? formatUsd(token?.totalTokenReservesUsd ?? null) : "—"}
+          </span>
+          <span className="metric-note">Across indexed pools</span>
+        </div>
+        <div className="report-metric">
+          <span className="metric-label">Token price</span>
+          <span className="metric-value">
+            {report ? formatUsd(token?.priceUsd ?? null, 8) : "—"}
+          </span>
+          <span className="metric-note">Latest reported price</span>
         </div>
         <div className="report-metric">
           <span className="metric-label">24h volume</span>
-          <span className="metric-value">—</span>
-          <span className="metric-note">Not fetched</span>
+          <span className="metric-value">
+            {report ? formatUsd(token?.volume24hUsd ?? null) : "—"}
+          </span>
+          <span className="metric-note">Reported token volume</span>
         </div>
         <div className="report-metric">
           <span className="metric-label">Price impact</span>
-          <span className="metric-value">—</span>
-          <span className="metric-note">No route quote</span>
+          <span className="metric-value">
+            {report && quote && quote.priceImpactPct !== null
+              ? formatPercent(quote.priceImpactPct)
+              : "—"}
+          </span>
+          <span className="metric-note">Jupiter route estimate</span>
         </div>
       </div>
 
@@ -96,13 +225,30 @@ export default function ExitResult({ request }: ExitResultProps) {
           />
         </svg>
         <div>
-          <strong>No risk assessment yet</strong>
+          <strong>
+            {report && report.reserveSharePct !== null
+              ? "Liquidity context — not a risk verdict"
+              : "Interpret the figures with care"}
+          </strong>
           <p>
-            Liquidity ratios alone are not swap quotes. ExitCheck will explain
-            its evidence and assumptions when live data is available.
+            {report && report.reserveSharePct !== null
+              ? `Your entered amount represents about ${formatReserveShare(report.reserveSharePct)} of reported token-side reserves at the current token price. This is a rough liquidity comparison, not a prediction of sell impact.`
+              : "Reserve share is unavailable without both a token price and reported token-side reserves. Liquidity ratios are not swap quotes."}
           </p>
         </div>
       </div>
+
+      {report && report.pools.length > 0 && (
+        <div className="pools-list">
+          <div className="pools-heading">
+            <strong>Top pools</strong>
+            <span>{report.pools.length} returned by CoinGecko</span>
+          </div>
+          {report.pools.slice(0, 3).map((pool) => (
+            <PoolRow key={pool.address} pool={pool} />
+          ))}
+        </div>
+      )}
 
       <div className="request-summary">
         <div>
@@ -116,8 +262,24 @@ export default function ExitResult({ request }: ExitResultProps) {
           <code className="mono">{request?.amountToSell ?? "—"}</code>
         </div>
         <div>
-          <span>Data timestamp</span>
-          <time className="mono">Not available</time>
+          <span>Last trade</span>
+          {token?.lastTradeAt ? (
+            <time className="mono" dateTime={token.lastTradeAt}>
+              {new Date(token.lastTradeAt).toLocaleString()}
+            </time>
+          ) : (
+            <code className="mono">Not available</code>
+          )}
+        </div>
+        <div>
+          <span>Checked at</span>
+          {report?.checkedAt ? (
+            <time className="mono" dateTime={report.checkedAt}>
+              {new Date(report.checkedAt).toLocaleTimeString()}
+            </time>
+          ) : (
+            <code className="mono">Not available</code>
+          )}
         </div>
       </div>
     </section>

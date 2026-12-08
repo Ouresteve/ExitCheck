@@ -430,6 +430,11 @@ a {
   background: var(--primary-hover);
 }
 
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
 .primary-button:active {
   transform: translateY(1px);
 }
@@ -565,7 +570,7 @@ a {
 
 .report-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding-block: 18px;
   border-bottom: 1px solid var(--border);
 }
@@ -677,6 +682,63 @@ a {
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pools-list {
+  display: grid;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.pools-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 13px 10px;
+}
+
+.pools-heading strong {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.pools-heading span,
+.pool-identity span,
+.pool-stat span {
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+.pool-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  padding-block: 11px;
+  border-top: 1px solid var(--border);
+}
+
+.pool-identity,
+.pool-stat {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.pool-identity strong,
+.pool-stat strong {
+  overflow: hidden;
+  font-family: var(--ui-font-mono);
+  font-size: 10px;
+  font-weight: 450;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-identity strong {
+  font-family: var(--ui-font-sans);
+  font-weight: 550;
 }
 
 .signals-section {
@@ -946,6 +1008,14 @@ a {
 
   .report-metric:last-child {
     border-bottom: 0;
+  }
+
+  .pool-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .pool-identity {
+    grid-column: 1 / -1;
   }
 
   .metric-label,
