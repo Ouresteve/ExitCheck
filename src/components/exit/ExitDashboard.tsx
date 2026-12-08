@@ -1,37 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import ExitForm from "@/components/exit/ExitForm";
 import ExitResult from "@/components/exit/ExitResult";
 import HoldingsList from "@/components/portfolio/HoldingsList";
 import WalletButton from "@/components/wallet/WalletButton";
 import type { ExitAnalysisReport, ExitAnalysisRequest } from "@/types";
-
-function BrandMark() {
-  return (
-    <span className="brand-mark" aria-hidden="true">
-      <svg
-        fill="none"
-        viewBox="0 0 20 20"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M10 2.2 3.7 4.7v4.1c0 3.6 2.6 6.7 6.3 8 3.7-1.3 6.3-4.4 6.3-8V4.7L10 2.2Z"
-          stroke="currentColor"
-          strokeLinejoin="round"
-          strokeWidth="1.35"
-        />
-        <path
-          d="m7.6 9.8 1.6 1.6 3.3-3.5"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.35"
-        />
-      </svg>
-    </span>
-  );
-}
 
 function SignalIcon({ kind }: { kind: "pool" | "activity" | "price" }) {
   if (kind === "pool") {
@@ -175,10 +150,14 @@ export default function ExitDashboard() {
     <div className="app-shell">
       <header className="site-header">
         <a className="brand" href="#top" aria-label="ExitCheck home">
-          <BrandMark />
-          <span className="brand-wordmark">
-            Exit<span>Check</span>
-          </span>
+          <Image
+            className="brand-logo"
+            src="/exitcheck-logo.webp"
+            alt=""
+            width={1390}
+            height={405}
+            preload
+          />
         </a>
 
         <nav className="header-links" aria-label="Main navigation">
@@ -262,7 +241,8 @@ export default function ExitDashboard() {
                     strokeWidth="1.25"
                   />
                 </svg>
-                Holdings use public Solana data. No signing or transactions.
+                Your public wallet address is sent to ExitCheck to load
+                balances. No signing or transactions.
               </p>
             </section>
 
